@@ -1,7 +1,7 @@
 import numpy as np
 
 
-def run_interception_model(P, PET, icept_threshold=1.5):
+def run_interception_model(P, PET, icept_threshold=0.0000): #vor calibrierung 1.5
     n = len(P)
     Icept = np.zeros(n)
     Evap_icept = np.zeros(n)

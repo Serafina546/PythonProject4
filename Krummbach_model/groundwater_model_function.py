@@ -3,7 +3,7 @@ import numpy as np
 
 def run_groundwater_model(
         Percolation,
-        k_gw=0.01,
+        k_gw=0.0706,
         alpha=1.0,
         loss_fraction=0.0,
         S_gw0=50.0):

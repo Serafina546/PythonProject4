@@ -1,7 +1,7 @@
 import numpy as np
 
 
-def run_snow_model(P, T, T_snow=1.0, T_rain=3.0, m_f=2.0, T_T=0.0, SWE0=0.0):
+def run_snow_model(P, T, T_snow=1.5000, T_rain=3.0000, m_f=3.2460, T_T=0.0, SWE0=0.0):
     """
     P : np.array -> Precipitation (mm/d)
     T : np.array -> Mean daily temperature (°C)

@@ -7,6 +7,7 @@ from interception_model_function import run_interception_model
 from flowerpot_quick_runoff_model_function import run_flowerpot_model
 from groundwater_model_function import run_groundwater_model
 from Glacial_melt_function import glacier_melt
+from elevation_bands_function import run_elevation_bands, check_bands
 
 plt.rcParams["font.family"] = "Arial"
 
@@ -81,7 +82,7 @@ Q_fast, Q_interflow, Percolation, S_soil, ET_soil = run_flowerpot_model(
     P_eff=Outflow,
     PET_remaining=PET_transpiration,
     k=0.05,
-    perc_max=2.5,
+    perc_max=9.7556,
     S_max=150.0,
     beta=1.5,
     S0=0.0)
@@ -90,7 +91,7 @@ Q_fast, Q_interflow, Percolation, S_soil, ET_soil = run_flowerpot_model(
 # Berechnet den langsamen Basisabfluss aus der Perkolation
 Q_baseflow, S_gw, GW_loss = run_groundwater_model(
     Percolation=Percolation,
-    k_gw=0.05,
+    k_gw=0.0706,
     alpha=1.0,
     loss_fraction=0.0,
     S_gw0=100.0)
@@ -98,16 +99,14 @@ Q_baseflow, S_gw, GW_loss = run_groundwater_model(
 # ELevation bands
 # Höhenbänder: (untere Grenze, obere Grenze, Fläche km², Gletscherfläche km²)
 BAND_LIMITS = [
-    (1800, 2200, 15.0, 0.0),
-    (2200, 2600, 25.0, 0.0),
-    (2600, 3000, 20.0, 1.0),
+    (1800, 2200, 12.0, 0.0),
+    (2200, 2600, 5.0, 0.0),
+    (2600, 3000, 2.0, 0.5),
 ]
 BANDS = [{"z": (z_min + z_max) / 2, "area": area, "glacier_area": g_area}
          for z_min, z_max, area, g_area in BAND_LIMITS]
 
 Z_REF = check_bands(BANDS)
-print("Bänder:", BANDS)
-print(f"Referenzhöhe: {Z_REF:.0f} m")
 
 ## 6. Gesamtabfluss (Summe aus allen Abflusskomponenten)
 Q_modelled = Q_fast + Q_interflow + Q_baseflow + Icemelt_catchment
@@ -174,3 +173,4 @@ for hydro_year, group in data.groupby('hydro_year'):
         ax.legend()
         plt.tight_layout();
         plt.show()
+

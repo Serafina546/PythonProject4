@@ -2,7 +2,7 @@ import numpy as np
 from quick_runoff_model_function import calculate_quick_runoff
 
 
-def run_flowerpot_model(P_eff, PET_remaining, k=0.1, perc_max=2.0, S_max=150.0, beta=1.5,S0=0.0):
+def run_flowerpot_model(P_eff, PET_remaining, k=0.1010, perc_max=2.0, S_max=150.0, beta=1.5,S0=0.0):
     """
     Lineares Speichermodell (Flowerpot) für den Bodenwasserhaushalt mit Quick Runoff und Groundwater
     """

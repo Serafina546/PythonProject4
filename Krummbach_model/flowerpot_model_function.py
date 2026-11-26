@@ -1,7 +1,7 @@
 import numpy as np
 
 
-def run_flowerpot_model(P_eff, PET_remaining, k=0.1, S0=0.0):
+def run_flowerpot_model(P_eff, PET_remaining, k=0.1010, S0=0.0):
     """
     Lineares Speichermodell (Flowerpot) für den Bodenwasserhaushalt.
     """
