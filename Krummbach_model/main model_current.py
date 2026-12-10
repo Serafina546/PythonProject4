@@ -1,5 +1,6 @@
 import matplotlib.pyplot as plt
 import pandas as pd
+import numpy as np
 
 from snow_model_function import run_snow_model
 from PET_model_function import calculate_hargreaves_pet
@@ -31,6 +32,22 @@ P = pd.Series(P).fillna(0.0).to_numpy()
 
 ### Model
 
+# ÄNDERUNG: Feste (nicht kalibrierte) Parameter
+DDF_ICE = 7.0
+
+# ÄNDERUNG: Höhenbänder werden jetzt vor der Modellkette definiert, da sie im Schnee-/Gletschermodell gebraucht werden
+# Höhenbänder: (untere Grenze, obere Grenze, Fläche km², Gletscherfläche km²)
+# Summe der Flächen = Einzugsgebiet (hier 19 km²), Summe Gletscherfläche = 0.5 km²
+BAND_LIMITS = [
+    (1800, 2200, 12.0, 0.0),
+    (2200, 2600, 5.0, 0.0),
+    (2600, 3000, 2.0, 0.5),
+]
+BANDS = [{"z": (z_min + z_max) / 2, "area": area, "glacier_area": g_area}
+         for z_min, z_max, area, g_area in BAND_LIMITS]
+
+Z_REF = check_bands(BANDS)   # flächengewichtete mittlere Höhe = Referenzhöhe
+
 ## 1. Calculate PET
 PET = calculate_hargreaves_pet(
     dates=dates,
@@ -46,34 +63,28 @@ PET = calculate_hargreaves_pet(
 P_net, Evap_icept, PET_transpiration, Unloading = run_interception_model(
     P=P,
     PET=PET,
-    icept_threshold=0.027)
+    icept_threshold=0.0320)         # ÄNDERUNG: neue kalibrierte Parameter
 
-## 3. snow model
-# input: Precipitation (P) and Temperature (T_mean)
-# Output: SWE and Outflow
+## 3. snow model and glacial melt per elevation band
+# ÄNDERUNG: Schnee- und Gletschermodell laufen jetzt pro Höhenband (ersetzt run_snow_model und glacier_melt)
+# input: Precipitation (P), Net Precipitation (P_net) and Temperature (T_mean)
+# Output: Outflow (Schnee) and Icemelt_catchment (Eisschmelze, auf das ganze Einzugsgebiet bezogen)
 # Parameters can be changed
-snow_params = dict(T_snow=1.465, T_rain=2.927, m_f=3.086, T_T=0.0, SWE0=0.0) # defined here for later input in glacial melt function
-SWE_mod, Outflow, P_snow, P_rain, Melt = run_snow_model(
-    P=P_net,
-    T=T_mean,
-    T_snow=1.465,
-    T_rain=2.927,
-    m_f=3.086,
-    T_T=0.0,
-    SWE0=0.0)
+snow_params = dict(T_snow=1.4907, T_rain=2.9594, m_f=3.4909, T_T=0.0)
 
-## Glacial melt function
-SWE_glacier, Icemelt_glacier, Icemelt_catchment = glacier_melt(
+eb = run_elevation_bands(
     P=P,
+    P_net=P_net,
     T=T_mean,
-    glacier_area=2.0,       # km², noch anpassen
-    catchment_area=80.0,    # km², noch anpassen
-    ddf_ice=7.0,
-    T0=0.0,
-    snow_params=snow_params)
-
-# Eisschmelze zum Input des Bodenmodells addieren
-P_eff_total = Outflow + Icemelt_catchment
+    bands=BANDS,
+    z_ref=Z_REF,
+    snow_params=snow_params,
+    ddf_ice=DDF_ICE,
+    lapse=-0.0065,
+    p_grad=0.0,                     # ÄNDERUNG: kalibriert
+    initial_states=None)
+Outflow = eb["Outflow"]
+Icemelt_catchment = eb["Icemelt_catchment"]
 
 ## 4. Flowerpot model (soil/storage model)
 # Input: effective net precipitation and remaining PET
@@ -81,38 +92,78 @@ P_eff_total = Outflow + Icemelt_catchment
 Q_fast, Q_interflow, Percolation, S_soil, ET_soil = run_flowerpot_model(
     P_eff=Outflow,
     PET_remaining=PET_transpiration,
-    k=0.104,
-    perc_max=9.726,
-    S_max=150.0,
-    beta=1.5,
+    k=0.0953,                       # ÄNDERUNG: neue kalibrierte Parameter
+    perc_max=9.9869,
+    S_max=393.9192,                 # ÄNDERUNG: kalibriert statt 150.0
+    beta=1.6568,                    # ÄNDERUNG: kalibriert statt 1.5
     S0=0.0)
 
 ## 5. Groundwater model (Gesättigte Zone / Grundwasser)
 # Berechnet den langsamen Basisabfluss aus der Perkolation
 Q_baseflow, S_gw, GW_loss = run_groundwater_model(
     Percolation=Percolation,
-    k_gw=0.0777,
+    k_gw=0.0587,                    # ÄNDERUNG: neue kalibrierte Parameter
     alpha=1.0,
     loss_fraction=0.0,
     S_gw0=100.0)
-
-# ELevation bands
-# Höhenbänder: (untere Grenze, obere Grenze, Fläche km², Gletscherfläche km²)
-BAND_LIMITS = [
-    (1800, 2200, 12.0, 0.0),
-    (2200, 2600, 5.0, 0.0),
-    (2600, 3000, 2.0, 0.5),
-]
-BANDS = [{"z": (z_min + z_max) / 2, "area": area, "glacier_area": g_area}
-         for z_min, z_max, area, g_area in BAND_LIMITS]
-
-Z_REF = check_bands(BANDS)
 
 ## 6. Gesamtabfluss (Summe aus allen Abflusskomponenten)
 Q_modelled = Q_fast + Q_interflow + Q_baseflow + Icemelt_catchment
 
 
+## 7. Wasserbilanz prüfen (ganze Zeitreihe)
+# Gemeinsame Maske: nur Tage mit gültigem Q_obs und Q_modelled, damit P, Q und PET denselben Zeitraum abdecken
+valid = np.isfinite(Q_obs) & np.isfinite(Q_modelled)
+n_days = valid.sum()
+n_years = n_days / 365.25
+
+print(f"Tage gesamt              : {len(Q_obs)}")
+print(f"Fehlende Q_obs-Tage      : {np.isnan(Q_obs).sum()}")
+print(f"Gültige Tage             : {n_days} ({n_years:.1f} Jahre)")
+
+P_sum = P[valid].sum()
+Q_sum = Q_obs[valid].sum()
+Q_sim_sum = Q_modelled[valid].sum()
+PET_sum = PET[valid].sum()
+
+print("\nWasserbilanz (nur gültige Tage)")
+print(f"Σ P (Niederschlag)      : {P_sum:.0f} mm  ({P_sum / n_years:.0f} mm/Jahr)")
+print(f"Σ Q_obs (Abfluss beob.) : {Q_sum:.0f} mm  ({Q_sum / n_years:.0f} mm/Jahr)")
+print(f"Σ Q_sim (Abfluss sim.)  : {Q_sim_sum:.0f} mm  ({Q_sim_sum / n_years:.0f} mm/Jahr)")
+print(f"Σ PET                   : {PET_sum:.0f} mm  ({PET_sum / n_years:.0f} mm/Jahr)")
+print(f"Q_obs / P               : {Q_sum / P_sum:.2f}")
+print(f"Q_sim / P               : {Q_sim_sum / P_sum:.2f}")
+print(f"P - Q_obs (= reale Verdunstung, beob.): {P_sum - Q_sum:.0f} mm  ({(P_sum - Q_sum) / n_years:.0f} mm/Jahr)")
+print(f"P - Q_sim (= Verdunstung im Modell*)  : {P_sum - Q_sim_sum:.0f} mm  ({(P_sum - Q_sim_sum) / n_years:.0f} mm/Jahr)")
+print(f"(P - Q_obs) / PET       : {(P_sum - Q_sum) / PET_sum:.2f}")
+print("* Q_sim enthält Eisschmelze, die Differenz ist daher nur näherungsweise die Verdunstung.")
+
+
 ### Plots
+# 0. Abflusskomponenten (mittlerer Jahresgang), nur einmal und als erster Plot
+comp = pd.DataFrame({
+    "Q_obs": Q_obs,
+    "Q_modelled": Q_modelled,
+    "Q_fast": Q_fast,
+    "Q_interflow": Q_interflow,
+    "Q_baseflow": Q_baseflow,
+    "Icemelt": Icemelt_catchment,
+    "Schnee-Outflow": Outflow,
+}, index=dates)
+
+monthly = comp.groupby(comp.index.month).mean()
+print(monthly.round(2))
+
+ax = monthly[["Q_fast", "Q_interflow", "Q_baseflow", "Icemelt"]].plot(
+    kind="bar", stacked=True, figsize=(10, 4), alpha=0.7)
+ax.plot(range(12), monthly["Q_obs"], color="black", marker="o", label="Q_obs")
+ax.set_xticklabels(range(1, 13), rotation=0)
+ax.set_xlabel("Monat");
+ax.set_ylabel("mm/d")
+ax.legend()
+plt.tight_layout();
+plt.show()
+
 # 1. Hydrologisches Jahr definieren und Tag des Jahres berechnen (falls noch nicht geschehen)
 data['hydro_year'] = data.index.map(lambda x: int(x.year + 1) if x.month >= 10 else int(x.year))
 def get_hydro_day(row):
@@ -150,27 +201,3 @@ for hydro_year, group in data.groupby('hydro_year'):
         plt.tight_layout()
 
         plt.show()
-
-        comp = pd.DataFrame({
-            "Q_obs": Q_obs,
-            "Q_modelled": Q_modelled,
-            "Q_fast": Q_fast,
-            "Q_interflow": Q_interflow,
-            "Q_baseflow": Q_baseflow,
-            "Icemelt": Icemelt_catchment,
-            "Schnee-Outflow": Outflow,
-        }, index=dates)
-
-        monthly = comp.groupby(comp.index.month).mean()
-        print(monthly.round(2))
-
-        ax = monthly[["Q_fast", "Q_interflow", "Q_baseflow", "Icemelt"]].plot(
-            kind="bar", stacked=True, figsize=(10, 4), alpha=0.7)
-        ax.plot(range(12), monthly["Q_obs"], color="black", marker="o", label="Q_obs")
-        ax.set_xticklabels(range(1, 13), rotation=0)
-        ax.set_xlabel("Monat");
-        ax.set_ylabel("mm/d")
-        ax.legend()
-        plt.tight_layout();
-        plt.show()
-
