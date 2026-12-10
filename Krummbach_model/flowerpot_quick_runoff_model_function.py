@@ -4,7 +4,7 @@ from quick_runoff_model_function import calculate_quick_runoff
 
 def run_flowerpot_model(P_eff, PET_remaining, k=0.1010, perc_max=2.0, S_max=150.0, beta=1.5,S0=0.0):
     """
-    Lineares Speichermodell (Flowerpot) für den Bodenwasserhaushalt mit Quick Runoff und Groundwater
+   Linear storage (Flowerpot) for soil water storage with Quick Runoff and Groundwater
     """
     n_steps = len(P_eff)
     S = np.zeros(n_steps)
@@ -26,7 +26,7 @@ def run_flowerpot_model(P_eff, PET_remaining, k=0.1010, perc_max=2.0, S_max=150.
             S_max=S_max,
             beta=beta)
 
-        # Zufuhr zum Bodenspeicher (Bodenspeicher auffüllen und Überlauf abfangen)
+        # Feed to the underground storage tank (fill the underground storage tank and collect overflow)
         S_available = S_prev + p_infil
         excess = 0.0
         if S_available > S_max:
@@ -35,22 +35,22 @@ def run_flowerpot_model(P_eff, PET_remaining, k=0.1010, perc_max=2.0, S_max=150.
 
         Q_fast[t] = p_fast + excess
 
-        # Tatsächliche Verdunstung (abhängig von Bodenfeuchte)
+        # Actual evaporation (depending on soil moisture)
         saturation = min(1.0, max(0.0, S_available / S_max)) if S_max > 0 else 0.0
         ET_soil[t] = min(pet_rem * saturation, S_available)
         S_available -= ET_soil[t]
 
-        # Perkolation (Grundwasserneubildung)
-        # Abhängig von Bodenfeuchte, begrenzt durch maximale Versickerungsrate
+        # Percolation (Groundwater Recharge)
+        # Depends on soil moisture; limited by the maximum infiltration rate
         pot_perc = perc_max * saturation
         Percolation[t] = min(pot_perc, S_available)
         S_available -= Percolation[t]
 
-        # 5. Schneller Zwischenabfluss (Interflow) aus der Bodenzone
+        # 5. Rapid interflow from the soil zone
         Q_interflow[t] = k * S_available
         S_available -= Q_interflow[t]
 
-        # 6. Speicher-Update
+        # 6. stoarge-update
         S[t] = max(0.0, S_available)
         S_prev = S[t]
 
