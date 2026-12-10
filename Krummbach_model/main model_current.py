@@ -46,19 +46,19 @@ PET = calculate_hargreaves_pet(
 P_net, Evap_icept, PET_transpiration, Unloading = run_interception_model(
     P=P,
     PET=PET,
-    icept_threshold=0.5)
+    icept_threshold=0.027)
 
 ## 3. snow model
 # input: Precipitation (P) and Temperature (T_mean)
 # Output: SWE and Outflow
 # Parameters can be changed
-snow_params = dict(T_snow=1.0, T_rain=3.0, m_f=3.0, T_T=0.0, SWE0=0.0) # defined here for later input in glacial melt function
+snow_params = dict(T_snow=1.465, T_rain=2.927, m_f=3.086, T_T=0.0, SWE0=0.0) # defined here for later input in glacial melt function
 SWE_mod, Outflow, P_snow, P_rain, Melt = run_snow_model(
     P=P_net,
     T=T_mean,
-    T_snow=1.0,
-    T_rain=3.0,
-    m_f=3.0,
+    T_snow=1.465,
+    T_rain=2.927,
+    m_f=3.086,
     T_T=0.0,
     SWE0=0.0)
 
@@ -81,8 +81,8 @@ P_eff_total = Outflow + Icemelt_catchment
 Q_fast, Q_interflow, Percolation, S_soil, ET_soil = run_flowerpot_model(
     P_eff=Outflow,
     PET_remaining=PET_transpiration,
-    k=0.05,
-    perc_max=9.7556,
+    k=0.104,
+    perc_max=9.726,
     S_max=150.0,
     beta=1.5,
     S0=0.0)
@@ -91,7 +91,7 @@ Q_fast, Q_interflow, Percolation, S_soil, ET_soil = run_flowerpot_model(
 # Berechnet den langsamen Basisabfluss aus der Perkolation
 Q_baseflow, S_gw, GW_loss = run_groundwater_model(
     Percolation=Percolation,
-    k_gw=0.0706,
+    k_gw=0.0777,
     alpha=1.0,
     loss_fraction=0.0,
     S_gw0=100.0)
