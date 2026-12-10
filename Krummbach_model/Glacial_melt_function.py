@@ -5,12 +5,12 @@ from snow_model_function import run_snow_model
 def glacier_melt(P, T, glacier_area, catchment_area,
                  ddf_ice=7.0, T0=0.0, snow_params=None):
     """
-    Eisschmelze mit Grad-Tag-Ansatz. Die Schneedecke auf dem Gletscher wird
-    mit dem gleichen Schneemodell wie im Einzugsgebiet berechnet.
-    T muss bereits für die Höhe des Gletschers gelten.
+    Glacier melt using the degree-day approach. The snow cover on the glacier is
+    calculated using the same snow model as in the watershed.
+    T must already apply to the elevation of the glacier
 
-    Output: SWE_glacier, ice_melt (mm/d auf Gletscherfläche),
-            ice_melt_catchment (mm/d auf Einzugsgebiet bezogen)
+    Output: SWE_glacier, ice_melt (mm/d on glacier area),
+            ice_melt_catchment (mm/d for catchment)
     """
     P = np.asarray(P, dtype=float)
     T = np.asarray(T, dtype=float)
