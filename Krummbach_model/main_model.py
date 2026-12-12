@@ -194,12 +194,12 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import numpy as np
 
-from PET_model_function import calculate_hargreaves_pet
-from interception_model_function import run_interception_model
-from flowerpot_quick_runoff_model_function import run_flowerpot_model
-from groundwater_model_function import run_groundwater_model_2   # ÄNDERUNG: 2 Grundwasserspeicher
-from elevation_bands_function import run_elevation_bands, check_bands
-from water_balance_function import print_water_balance
+from model_functions.PET_model_function import calculate_hargreaves_pet
+from model_functions.interception_model_function import run_interception_model
+from model_functions.flowerpot_quick_runoff_model_function import run_flowerpot_model
+from model_functions.groundwater_model_function import run_groundwater_model_2
+from model_functions.elevation_bands_function import run_elevation_bands, check_bands
+from model_functions.water_balance_function import print_water_balance
 
 plt.rcParams["font.family"] = "Arial"
 
@@ -221,7 +221,7 @@ Q_obs = data["discharge_spec(mm/d)"].to_numpy(dtype=float)
 
 P = pd.Series(P).fillna(0.0).to_numpy()
 
-### Parameter aus der Kalibrierung laden
+### load parameters from calibration
 with open("best_params.json") as f:
     bp = json.load(f)
 if "m_f_amp" not in bp:
@@ -231,12 +231,12 @@ print("Geladene Parameter:")
 for name, val in bp.items():
     print(f"  {name:16s}: {val:.4f}")
 
-# Feste (nicht kalibrierte) Parameter
+# fixed parameters (not calibrated)
 DDF_ICE = 7.0
-Q_WINTER_INIT = 0.7   # mm/d, Startwert langsamer GW-Speicher = Q_WINTER_INIT / k_gw_slow
+Q_WINTER_INIT = 0.7   # mm/d, initial value slow GW-Storage = Q_WINTER_INIT / k_gw_slow
 
-# Höhenbänder: (untere Grenze, obere Grenze, Fläche km², Gletscherfläche km²)
-# Flächen geschätzt, so dass Summe = 19 km² und mittlere Höhe ≈ 2271 m (CAMELS-CH)
+# Elevation bands: (lower boundaries, upper boundaries, area km², glacial aria km²)
+# Area estimated, so that the sum = 19 km² and mean elevation ≈ 2271 m (CAMELS-CH)
 BAND_LIMITS = [
     (1800, 2200, 9.0, 0.0),
     (2200, 2600, 7.0, 0.0),
@@ -245,7 +245,7 @@ BAND_LIMITS = [
 BANDS = [{"z": (z_min + z_max) / 2, "area": area, "glacier_area": g_area}
          for z_min, z_max, area, g_area in BAND_LIMITS]
 
-Z_REF = 2271.0                    # mittlere Höhe laut CAMELS-CH
+Z_REF = 2271.0                    # mean elevation according to CAMELS-CH
 check_bands(BANDS, z_ref=Z_REF)
 
 ## 1. Calculate PET
@@ -261,10 +261,10 @@ P_net, Evap_icept, PET_transpiration, Unloading = run_interception_model(
     P=P,
     PET=PET,
     icept_threshold=bp["icept_threshold"],
-    T=T_mean, T_snow=bp["T_snow"], T_rain=bp["T_rain"])   # ÄNDERUNG: nur Regen interzeptiert
+    T=T_mean, T_snow=bp["T_snow"], T_rain=bp["T_rain"])
 
 ## 3. snow model and glacial melt per elevation band
-# ÄNDERUNG: saisonaler Schmelzfaktor
+# with seasonal melt factor
 snow_params = dict(T_snow=bp["T_snow"], T_rain=bp["T_rain"], m_f=bp["m_f"],
                    T_T=0.0, sfcf=bp["sfcf"],
                    m_f_amp=bp["m_f_amp"], doy=dates.day_of_year.values)
@@ -293,7 +293,7 @@ Q_fast, Q_interflow, Percolation, S_soil, ET_soil = run_flowerpot_model(
     beta=bp["beta"],
     S0=0.0)
 
-## 5. Groundwater model (ÄNDERUNG: schneller + langsamer Speicher)
+## 5. Groundwater model
 Q_baseflow, Q_gw_fast, Q_gw_slow, S_gw_fast, S_gw_slow = run_groundwater_model_2(
     Percolation=Percolation,
     k_fast=bp["k_gw"],
@@ -302,10 +302,10 @@ Q_baseflow, Q_gw_fast, Q_gw_slow, S_gw_fast, S_gw_slow = run_groundwater_model_2
     S_fast0=0.0,
     S_slow0=Q_WINTER_INIT / bp["k_gw_slow"])
 
-## 6. Gesamtabfluss (Summe aus allen Abflusskomponenten)
+## 6. Total runoff (Sum of all runoff-components)
 Q_modelled = Q_fast + Q_interflow + Q_baseflow + Icemelt_catchment
 
-## 7. Wasserbilanz (ganze Zeitreihe)
+## 7. Water balance (entire time series)
 print_water_balance(
     P=P,
     Q_obs=Q_obs,
@@ -318,7 +318,7 @@ print_water_balance(
 
 
 ### Plots
-# 0. Abflusskomponenten (mittlerer Jahresgang)
+# 0. Runoff components (mean annual cycle)
 comp = pd.DataFrame({
     "Q_obs": Q_obs,
     "Q_modelled": Q_modelled,
@@ -330,7 +330,7 @@ comp = pd.DataFrame({
     "Schnee-Outflow": Outflow,
 }, index=dates)
 
-# nur Tage mit gültigem Q_obs, damit Q_obs und Simulation denselben Zeitraum abdecken
+# only days with valid Q_obs, so that Q_obs and the simulation cover the same time series
 ok = comp["Q_obs"].notna()
 monthly = comp[ok].groupby(comp.index[ok].month).mean()
 print(monthly.round(2))
@@ -346,7 +346,7 @@ ax.legend()
 plt.tight_layout()
 plt.show()
 
-# 1. Hydrologisches Jahr definieren und Tag des Jahres berechnen
+# 1. Define hydrological year
 data['hydro_year'] = data.index.map(lambda x: int(x.year + 1) if x.month >= 10 else int(x.year))
 
 
@@ -361,9 +361,8 @@ data['hydro_day'] = data.apply(get_hydro_day, axis=1)
 data['Q_modelled'] = Q_modelled
 data['Q_obs'] = Q_obs
 
-# 2. Schleife über jedes einzelne hydrologische Jahr
+# 2. Loop for every hydrological year
 for hydro_year, group in data.groupby('hydro_year'):
-    # Nur Jahre mit nahezu vollständigen Daten plotten (mind. 350 Tage)
     if len(group) > 350:
         plt.figure(figsize=(10, 4))
         plt.plot(group['hydro_day'], group['Q_obs'], label='Beobachtet ($Q_{obs}$)',

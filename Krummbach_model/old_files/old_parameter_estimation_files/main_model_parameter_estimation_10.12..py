@@ -2,20 +2,26 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import numpy as np
 from scipy.optimize import differential_evolution
+from pathlib import Path
+import sys
 
-from snow_model_function import run_snow_model
-from PET_model_function import calculate_hargreaves_pet
-from interception_model_function import run_interception_model
-from flowerpot_quick_runoff_model_function import run_flowerpot_model
-from Glacial_melt_function import glacier_melt
-from groundwater_model_function import run_groundwater_model
-from elevation_bands_function import run_elevation_bands, check_bands
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from model_functions.snow_model_function import run_snow_model
+from model_functions.PET_model_function import calculate_hargreaves_pet
+from model_functions.interception_model_function import run_interception_model
+from model_functions.flowerpot_quick_runoff_model_function import run_flowerpot_model
+from model_functions.Glacial_melt_function import glacier_melt
+from model_functions.groundwater_model_function import run_groundwater_model
+from model_functions.elevation_bands_function import run_elevation_bands, check_bands
 
 plt.rcParams["font.family"] = "Arial"
 
 # read and merge data
-data_sim = pd.read_csv(r"../data/CAMELS_CH_sim_based_2244.csv", parse_dates=["date"])
-data_obs = pd.read_csv(r"../data/CAMELS_CH_obs_based_2244.csv", parse_dates=["date"])
+data_sim = pd.read_csv(r"../../../data/CAMELS_CH_sim_based_2244.csv", parse_dates=["date"])
+data_obs = pd.read_csv(r"../../../data/CAMELS_CH_obs_based_2244.csv", parse_dates=["date"])
 
 data_obs = data_obs.set_index("date")
 data_sim = data_sim.set_index("date")
@@ -236,7 +242,7 @@ if __name__ == "__main__":
 
     # Bestwerte speichern, damit andere Skripte sie laden können
     import json
-    with open("best_params.json", "w") as f:
+    with open("../../best_params.json", "w") as f:
         json.dump(dict(zip(PARAM_NAMES, best_params.tolist())), f, indent=2)
 
     ### 5. Validierung und Auswertung

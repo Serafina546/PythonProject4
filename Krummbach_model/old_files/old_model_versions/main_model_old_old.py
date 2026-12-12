@@ -1,16 +1,22 @@
 import matplotlib.pyplot as plt
 import pandas as pd
+from pathlib import Path
+import sys
 
-from snow_model_function import run_snow_model
-from PET_model_function import calculate_hargreaves_pet
-from interception_model_function import run_interception_model
-from flowerpot_model_function import run_flowerpot_model
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from model_functions.snow_model_function import run_snow_model
+from model_functions.PET_model_function import calculate_hargreaves_pet
+from model_functions.interception_model_function import run_interception_model
+from model_functions.flowerpot_model_function import run_flowerpot_model
 
 plt.rcParams["font.family"] = "Arial"
 
 # read and merge data
-data_sim = pd.read_csv(r"../data/CAMELS_CH_sim_based_2244.csv", parse_dates=["date"])
-data_obs = pd.read_csv(r"../data/CAMELS_CH_obs_based_2244.csv", parse_dates=["date"])
+data_sim = pd.read_csv(r"../../../data/CAMELS_CH_sim_based_2244.csv", parse_dates=["date"])
+data_obs = pd.read_csv(r"../../../data/CAMELS_CH_obs_based_2244.csv", parse_dates=["date"])
 
 data_obs = data_obs.set_index("date")
 data_sim = data_sim.set_index("date")

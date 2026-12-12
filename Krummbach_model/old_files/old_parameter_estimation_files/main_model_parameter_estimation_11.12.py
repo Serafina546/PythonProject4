@@ -3,19 +3,25 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import numpy as np
 from scipy.optimize import differential_evolution
+from pathlib import Path
+import sys
 
-from PET_model_function import calculate_hargreaves_pet
-from interception_model_function import run_interception_model
-from flowerpot_quick_runoff_model_function import run_flowerpot_model
-from groundwater_model_function import run_groundwater_model_2   # ÄNDERUNG: 2 Grundwasserspeicher
-from elevation_bands_function import run_elevation_bands, check_bands
-from water_balance_function import print_water_balance
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
+
+from model_functions.PET_model_function import calculate_hargreaves_pet
+from model_functions.interception_model_function import run_interception_model
+from model_functions.flowerpot_quick_runoff_model_function import run_flowerpot_model
+from model_functions.groundwater_model_function import run_groundwater_model_2   # ÄNDERUNG: 2 Grundwasserspeicher
+from model_functions.elevation_bands_function import run_elevation_bands, check_bands
+from model_functions.water_balance_function import print_water_balance
 
 plt.rcParams["font.family"] = "Arial"
 
 # read and merge data
-data_sim = pd.read_csv(r"../data/CAMELS_CH_sim_based_2244.csv", parse_dates=["date"])
-data_obs = pd.read_csv(r"../data/CAMELS_CH_obs_based_2244.csv", parse_dates=["date"])
+data_sim = pd.read_csv(r"../../../data/CAMELS_CH_sim_based_2244.csv", parse_dates=["date"])
+data_obs = pd.read_csv(r"../../../data/CAMELS_CH_obs_based_2244.csv", parse_dates=["date"])
 
 data_obs = data_obs.set_index("date")
 data_sim = data_sim.set_index("date")
@@ -272,7 +278,7 @@ if __name__ == "__main__":
     print(f"  Verweilzeit GW langsam : {1 / best_params[PARAM_NAMES.index('k_gw_slow')]:.0f} Tage")
 
     # Bestwerte speichern, damit das Modellskript sie laden kann
-    with open("best_params.json", "w") as f:
+    with open("../../best_params.json", "w") as f:
         json.dump(dict(zip(PARAM_NAMES, best_params.tolist())), f, indent=2)
 
     ### 5. Validierung und Auswertung
