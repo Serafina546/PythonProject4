@@ -188,7 +188,6 @@ for hydro_year, group in data.groupby('hydro_year'):
         plt.show()
 
 '''
-
 import json
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -322,12 +321,12 @@ print_water_balance(
 comp = pd.DataFrame({
     "Q_obs": Q_obs,
     "Q_modelled": Q_modelled,
-    "Q_fast": Q_fast,
-    "Q_interflow": Q_interflow,
-    "GW schnell": Q_gw_fast,
-    "GW langsam": Q_gw_slow,
-    "Icemelt": Icemelt_catchment,
-    "Schnee-Outflow": Outflow,
+    "Quick runoff": Q_fast,
+    "Interflow": Q_interflow,
+    "Baseflow (fast groundwater)": Q_gw_fast,
+    "Baseflow (slow groundwater)": Q_gw_slow,
+    "Ice melt": Icemelt_catchment,
+    "Snow outflow": Outflow,
 }, index=dates)
 
 # only days with valid Q_obs, so that Q_obs and the simulation cover the same time series
@@ -335,13 +334,13 @@ ok = comp["Q_obs"].notna()
 monthly = comp[ok].groupby(comp.index[ok].month).mean()
 print(monthly.round(2))
 
-ax = monthly[["Q_fast", "Q_interflow", "GW schnell", "GW langsam", "Icemelt"]].plot(
+ax = monthly[["Quick runoff", "Interflow", "Baseflow (fast groundwater)", "Baseflow (slow groundwater)", "Ice melt"]].plot(
     kind="bar", stacked=True, figsize=(10, 4), alpha=0.8,
     color=["tab:blue", "tab:orange", "yellowgreen", "darkgreen", "tab:red"])
-ax.plot(range(12), monthly["Q_obs"], color="black", marker="o", label="Q_obs")
+ax.plot(range(12), monthly["Q_obs"], color="black", marker="o", label="Observed runoff ($Q_{obs}$)")
 ax.set_xticklabels(range(1, 13), rotation=0)
-ax.set_xlabel("Monat")
-ax.set_ylabel("mm/d")
+ax.set_xlabel("Month")
+ax.set_ylabel("Runoff (mm/d)")
 ax.legend()
 plt.tight_layout()
 plt.show()
@@ -365,13 +364,13 @@ data['Q_obs'] = Q_obs
 for hydro_year, group in data.groupby('hydro_year'):
     if len(group) > 350:
         plt.figure(figsize=(10, 4))
-        plt.plot(group['hydro_day'], group['Q_obs'], label='Beobachtet ($Q_{obs}$)',
+        plt.plot(group['hydro_day'], group['Q_obs'], label='Observed ($Q_{obs}$)',
                  color='black', linewidth=1.5, alpha=0.8)
-        plt.plot(group['hydro_day'], group['Q_modelled'], label='Modelliert ($Q_{modelled}$)',
+        plt.plot(group['hydro_day'], group['Q_modelled'], label='Simulated ($Q_{sim}$)',
                  color='red', linewidth=1.5)
-        plt.xlabel("Tag des hydrologischen Jahres (1. Okt = Tag 1)", fontsize=10)
-        plt.ylabel("Abfluss (mm/d)", fontsize=10)
-        plt.title(f"Hydrologisches Jahr {hydro_year} (1. Okt {hydro_year - 1} – 30. Sep {hydro_year})",
+        plt.xlabel("Day of hydrological year (1 Oct = day 1)", fontsize=10)
+        plt.ylabel("Runoff (mm/d)", fontsize=10)
+        plt.title(f"Hydrological year {hydro_year} (1 Oct {hydro_year - 1} – 30 Sep {hydro_year})",
                   fontsize=12)
         plt.legend()
         plt.grid(True, linestyle='--', alpha=0.5)
