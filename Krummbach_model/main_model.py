@@ -355,7 +355,6 @@ data['Q_obs'] = Q_obs
 # 2. Loop for every hydrological year
 for hydro_year, group in data.groupby('hydro_year'):
     if len(group) > 350:
-<<<<<<< HEAD
         plt.figure(figsize=(10, 4))
         plt.plot(group['hydro_day'], group['Q_obs'], label='Observed ($Q_{obs}$)',
                  color='black', linewidth=1.5, alpha=0.8)
@@ -369,7 +368,6 @@ for hydro_year, group in data.groupby('hydro_year'):
         plt.grid(True, linestyle='--', alpha=0.5)
         plt.xlim(1, 366)
         plt.tight_layout()
-=======
         fig, ax = plt.subplots(figsize=(10, 4))
 
         ax.plot(group.index, group['Q_obs'], label='Observed ($Q_{obs}$)',
@@ -391,5 +389,4 @@ for hydro_year, group in data.groupby('hydro_year'):
         ax.grid(True, linestyle='--', alpha=0.5)
 
         fig.tight_layout()
->>>>>>> 91c93e9c5ca19488d7b0d8808abdd52e4d20d67f
         plt.show()
