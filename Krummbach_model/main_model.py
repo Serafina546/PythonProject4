@@ -192,6 +192,7 @@ import json
 import matplotlib.pyplot as plt
 import pandas as pd
 import numpy as np
+import matplotlib.dates as mdates
 
 from model_functions.PET_model_function import calculate_hargreaves_pet
 from model_functions.interception_model_function import run_interception_model
@@ -348,21 +349,13 @@ plt.show()
 # 1. Define hydrological year
 data['hydro_year'] = data.index.map(lambda x: int(x.year + 1) if x.month >= 10 else int(x.year))
 
-
-def get_hydro_day(row):
-    h_year = int(row['hydro_year'])
-    start_date = pd.Timestamp(year=h_year - 1, month=10, day=1)
-    return (row.name - start_date).days + 1
-
-
-data['hydro_day'] = data.apply(get_hydro_day, axis=1)
-
 data['Q_modelled'] = Q_modelled
 data['Q_obs'] = Q_obs
 
 # 2. Loop for every hydrological year
 for hydro_year, group in data.groupby('hydro_year'):
     if len(group) > 350:
+<<<<<<< HEAD
         plt.figure(figsize=(10, 4))
         plt.plot(group['hydro_day'], group['Q_obs'], label='Observed ($Q_{obs}$)',
                  color='black', linewidth=1.5, alpha=0.8)
@@ -376,4 +369,27 @@ for hydro_year, group in data.groupby('hydro_year'):
         plt.grid(True, linestyle='--', alpha=0.5)
         plt.xlim(1, 366)
         plt.tight_layout()
+=======
+        fig, ax = plt.subplots(figsize=(10, 4))
+
+        ax.plot(group.index, group['Q_obs'], label='Observed ($Q_{obs}$)',
+                color='black', linewidth=1.5, alpha=0.8)
+        ax.plot(group.index, group['Q_modelled'], label='Modelled ($Q_{modelled}$)',
+                color='red', linewidth=1.5)
+
+        # x-axis: months instead of hydrological day
+        ax.xaxis.set_major_locator(mdates.MonthLocator())
+        ax.xaxis.set_major_formatter(mdates.DateFormatter('%b'))
+        ax.set_xlim(pd.Timestamp(year=hydro_year - 1, month=10, day=1),
+                    pd.Timestamp(year=hydro_year, month=9, day=30))
+
+        ax.set_xlabel("Month", fontsize=10)
+        ax.set_ylabel("Discharge (mm/d)", fontsize=10)
+        ax.set_title(f"Hydrological year {hydro_year} "
+                     f"(1 Oct {hydro_year - 1} – 30 Sep {hydro_year})", fontsize=12)
+        ax.legend()
+        ax.grid(True, linestyle='--', alpha=0.5)
+
+        fig.tight_layout()
+>>>>>>> 91c93e9c5ca19488d7b0d8808abdd52e4d20d67f
         plt.show()
