@@ -13,17 +13,8 @@ while all other parameters stay fixed. For each perturbation the model chain is 
 The sensitivity measure is the least-squares slope of each target versus the relative
 parameter step (including the base run), scaled to a +REPORT_STEP change of the parameter.
 -> "How much does the target change if the parameter is increased by 10 %?"
-
-The script re-uses the model chain, objective functions, data and parameter bounds of the
-calibration script, so both always stay consistent.
-
-Expected folder layout (project root):
-    main_model.py
-    best_params.json
-    model_functions/
-    parameter_calibration/parameter_calibration.py
-    sensitivity_analysis/sensitivity_analysis.py      <- this file
 """
+
 import importlib.util
 import json
 import os

@@ -21,19 +21,8 @@ Targets (same as in the local analysis, calibration period):
     - Log-NSE              low flow / baseflow
     - Bias (%)             water balance (sum(Q_sim - Q_obs) / sum(Q_obs))
     - Icemelt (mm/year)    mean annual glacier ice melt, catchment average
-
-The script re-uses the model chain, objective functions, data and parameter bounds of the
-calibration script, so all analyses stay consistent.
-
-Requires: pip install SALib
-
-Expected folder layout (project root):
-    main_model.py
-    best_params.json
-    model_functions/
-    parameter_calibration/parameter_calibration.py
-    sensitivity_analysis/global_sensitivity_analysis.py      <- this file
 """
+
 import importlib.util
 import os
 import sys

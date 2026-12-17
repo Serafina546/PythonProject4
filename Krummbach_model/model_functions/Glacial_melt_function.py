@@ -19,6 +19,8 @@ def glacier_melt(P, T, glacier_area, catchment_area,
     ice_melt_catchment = ice_melt * glacier_area / catchment_area
 
     return SWE_glacier, ice_melt, ice_melt_catchment
+
+
 '''
 
 import numpy as np
